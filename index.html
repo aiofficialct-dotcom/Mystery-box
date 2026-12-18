@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dragonr box</title>
+<style>
+:root{--bg:#fff;--c:#fff0f7;--t:#1a1030;--p:#ff2e93;--v:#7b2ff7;--m:#6b5a80}
+@media(prefers-color-scheme:dark){:root{--bg:#120a24;--c:#1f1238;--t:#f4eaff;--m:#b9a6d6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif;padding:0 14px 90px}
+h2{background:linear-gradient(90deg,var(--p),var(--v));-webkit-background-clip:text;color:transparent}
+.card{background:var(--c);border-radius:18px;padding:14px;margin:12px 0}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--v);background:var(--bg);color:var(--t);margin:6px 0;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--p),var(--v));color:#fff;font-size:16px;font-weight:700}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pk{background:var(--c);border:2px solid transparent;border-radius:14px;padding:12px;text-align:center}
+.pk.s{border-color:gold}.sm{color:var(--m);font-size:13px}
+#err{position:fixed;top:env(safe-area-inset-top,0);left:10px;right:10px;background:#e11;color:#fff;padding:10px;border-radius:12px;display:none;z-index:9}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;text-align:center;font-size:14px;color:var(--m)}nav a.on{color:var(--p);font-weight:700}
+.pend{color:#e80}.done{color:#0a0}
+</style></head><body>
+<div id="err"></div><h2>💎 Dragonr box</h2><div id="app"></div>
+<nav id="nav" style="display:none"><a id="n1" onclick="go('home')">হোম</a><a id="n2" onclick="go('ord')">অর্ডার</a><a id="n3" onclick="go('prof')">প্রোফাইল</a></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyChrbGS5qJgddrXPKifEhUbbNwI0PSjEmM",authDomain:"mystery-box-45160.firebaseapp.com",databaseURL:"https://mystery-box-45160-default-rtdb.firebaseio.com",projectId:"mystery-box-45160",storageBucket:"mystery-box-45160.firebasestorage.app",messagingSenderId:"65114732384",appId:"1:65114732384:web:8be53155b78130784e1005",measurementId:"G-XERQ3FRKB0"};
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id),app=$('app');let me=null,prof=null,packs=[],cfg={},sel=null,busy=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function err(m){const e=$('err');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+const uidOk=u=>/^\d{8}$|^\d{10}$/.test(u);
+function go(p){['home','ord','prof'].forEach((k,i)=>$('n'+(i+1)).className=k==p?'on':'');({home,ord,prof:profile})[p]()}
+auth.onAuthStateChanged(async u=>{me=u;if(!u){$('nav').style.display='none';return login()}
+ const d=await db.collection('users').doc(u.uid).get();prof=d.exists?d.data():null;
+ if(!prof){return err('প্রোফাইল পাওয়া যায়নি')}
+ packs=(await db.collection('packs').get()).docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.diamonds-b.diamonds);
+ const s=await db.collection('settings').doc('main').get();cfg=s.exists?s.data():{};
+ $('nav').style.display='flex';go('home')});
+function login(reg){app.innerHTML=`<div class="card"><b>${reg?'নতুন অ্যাকাউন্ট':'লগইন'}</b>
+<input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+${reg?`<input id="nm" placeholder="নাম"><input id="ph" inputmode="numeric" placeholder="ফোন নম্বর"><input id="fu" inputmode="numeric" placeholder="ফ্রি ফায়ার UID">`:''}
+<button onclick="${reg?'doReg()':'doLogin()'}">${reg?'অ্যাকাউন্ট খুলুন':'লগইন'}</button>
+<p class="sm" onclick="login(${!reg})" style="text-align:center;text-decoration:underline">${reg?'আগে থেকেই অ্যাকাউন্ট আছে? লগইন':'নতুন? অ্যাকাউন্ট খুলুন'}</p></div>`}
+async function doLogin(){try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value)}catch(e){err('ইমেইল বা পাসওয়ার্ড ঠিক নয়')}}
+async function doReg(){const nm=$('nm').value.trim(),ph=$('ph').value.trim(),fu=$('fu').value.trim();
+ if(!nm)return err('নাম লিখুন');if(!/^01\d{9}$/.test(ph))return err('ফোন নম্বর ০১ দিয়ে শুরু ১১ সংখ্যার হতে হবে');if(!uidOk(fu))return err('ভুল UID: ৮ বা ১০ সংখ্যা দিন');
+ try{window.regData={nm,ph,fu};const c=await auth.createUserWithEmailAndPassword($('em').value.trim(),$('pw').value);
+ await db.collection('users').doc(c.user.uid).set({name:nm,phone:ph,ffuid:fu,createdAt:Date.now()});location.reload()}catch(e){err('অ্যাকাউন্ট খোলা যায়নি: ইমেইল/পাসওয়ার্ড দেখুন')}}
+function home(){app.innerHTML=`<b>প্যাকেজ বেছে নিন</b><div class="g">${packs.map(p=>`<div class="pk ${sel==p.id?'s':''}" onclick="sel='${esc(p.id)}';home()">💎 ${esc(p.diamonds)}<br><b>৳${esc(p.price)}</b><div class="sm">${esc(p.name||'')}</div></div>`).join('')||'<p class="sm">কোনো প্যাকেজ নেই</p>'}</div>
+<div class="card"><div class="sm">পেমেন্ট: আগে নিচের নম্বরে টাকা পাঠান, তারপর ট্রানজেকশন আইডি দিন।</div>
+<p>বিকাশ: <b>${esc(cfg.bkash||'—')}</b><br>নগদ: <b>${esc(cfg.nagad||'—')}</b></p>
+<input id="fu" inputmode="numeric" value="${esc(prof.ffuid)}" placeholder="ফ্রি ফায়ার UID">
+<input id="tx" placeholder="ট্রানজেকশন আইডি"><button onclick="buy()">অর্ডার করুন</button></div>`}
+async function buy(){if(busy)return;const p=packs.find(x=>x.id==sel);if(!p)return err('আগে প্যাকেজ বেছে নিন');
+ const fu=$('fu').value.trim(),tx=$('tx').value.trim().toUpperCase();if(!uidOk(fu))return err('ভুল UID');if(tx.length<6||/[\/\s]/.test(tx))return err('ট্রানজেকশন আইডি ঠিক নয়');
+ busy=true;try{const b=db.batch(),r=db.collection('orders').doc();
+ b.set(db.collection('trx').doc(tx),{orderId:r.id,userId:me.uid});
+ b.set(r,{userId:me.uid,name:prof.name,phone:prof.phone,ffuid:fu,packName:p.name||'',diamonds:p.diamonds,price:p.price,trx:tx,status:'pending',createdAt:Date.now(),code:'OD'+Math.floor(100000+Math.random()*900000)});
+ await b.commit();sel=null;go('ord')}catch(e){err('এই ট্রানজেকশন আইডি আগে ব্যবহার হয়েছে বা অর্ডার হয়নি')}busy=false}
+async function ord(){app.innerHTML='লোড হচ্ছে...';const q=await db.collection('orders').where('userId','==',me.uid).get();
+ const l=q.docs.map(d=>d.data()).sort((a,b)=>b.createdAt-a.createdAt);const f=t=>t?new Date(t).toLocaleString('en-GB'):'-';
+ app.innerHTML=l.map(o=>`<div class="card"><b>${esc(o.diamonds)} Diamond</b> <span class="${o.status=='done'?'done':'pend'}">${o.status=='done'?'Completed':'Pending'}</span>
+<div class="sm">Order ID: ${esc(o.code)}<br>UID: ${esc(o.ffuid)}<br>Price: ৳${esc(o.price)}<br>Ordered: ${f(o.createdAt)}<br>Completed: ${f(o.doneAt)}</div></div>`).join('')||'<p class="sm">No orders yet</p>'}
+function profile(){app.innerHTML=`<div class="card"><b>${esc(prof.name)}</b><div class="sm">${esc(prof.phone)}<br>UID: ${esc(prof.ffuid)}<br>${esc(me.email)}</div></div><button onclick="auth.signOut()">লগ আউট</button>`}
+</script></body></html>
